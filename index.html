@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>CubePilot — 3x3 Rubik's Cube Solver</title>
+    <link rel="icon" type="image/png" href="/logo.png" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <img class="brand-icon" src="/logo.png" alt="CubePilot logo" width="24" height="24" />
+          <span class="brand-name">CubePilot</span>
+          <span id="cube-status-pill" class="status-pill status-solved">Solved</span>
+          <span id="solver-status-pill" class="solver-status">Loading solver</span>
+        </div>
+
+        <div class="topbar-metrics">
+          <div class="metric-item">
+            <span class="metric-label">Moves</span>
+            <span id="move-counter" class="metric-value">0</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">Time</span>
+            <span id="timer-display" class="metric-value">00:00.0</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="stage-panel" aria-label="3D Rubik's Cube">
+          <div id="cube-viewport" class="cube-viewport"></div>
+
+          <div class="stage-overlay-top">
+            <span id="orientation-hint" class="orientation-hint">White Top · Green Front</span>
+            <button id="btn-reset-view" class="icon-btn" type="button" title="Reset camera view">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+              <span>Reset view</span>
+            </button>
+          </div>
+
+          <div class="stage-overlay-bottom">
+            <span id="scramble-readout" class="scramble-readout hidden"></span>
+            <span id="touch-hint" class="touch-hint">Drag to orbit · Pinch or scroll to zoom</span>
+            <span id="keyboard-modifier-indicator" class="kbd-mod-indicator hidden"></span>
+          </div>
+        </section>
+
+        <aside class="control-panel" aria-label="Cube Controls and Solver">
+          <!-- Mode Switcher -->
+          <div class="mode-tabs" role="tablist" aria-label="Workbench mode">
+            <button id="tab-controls" class="mode-tab active" role="tab" aria-selected="true" aria-controls="panel-controls" type="button">
+              Controls &amp; Solve
+            </button>
+            <button id="tab-paint" class="mode-tab" role="tab" aria-selected="false" aria-controls="panel-paint" type="button">
+              Manual Input
+            </button>
+          </div>
+
+          <!-- Controls & Solve Panel -->
+          <div id="panel-controls" class="tab-pane" role="tabpanel" aria-labelledby="tab-controls">
+            <div class="action-bar">
+              <button id="btn-scramble" class="btn btn-secondary" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="16 3 21 3 21 8" />
+                  <line x1="4" y1="20" x2="21" y2="3" />
+                  <polyline points="21 16 21 21 16 21" />
+                  <line x1="15" y1="15" x2="21" y2="21" />
+                  <line x1="4" y1="4" x2="9" y2="9" />
+                </svg>
+                <span>Scramble</span>
+              </button>
+
+              <button id="btn-undo" class="btn btn-secondary" type="button" disabled>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 14 4 9l5-5" />
+                  <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11" />
+                </svg>
+                <span>Undo</span>
+              </button>
+
+              <button id="btn-reset" class="btn btn-secondary" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5" />
+                </svg>
+                <span>Reset</span>
+              </button>
+
+              <button id="btn-solve" class="btn btn-primary" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="6 4 20 12 6 20 6 4" />
+                </svg>
+                <span id="btn-solve-label">Solve</span>
+              </button>
+            </div>
+
+            <!-- Solution Player -->
+            <section id="solution-card" class="panel-card hidden" aria-label="Solution Player">
+              <div class="panel-header">
+                <div class="solution-heading">
+                  <h2 class="panel-title">Solution</h2>
+                  <span id="solution-meta" class="solution-meta"></span>
+                </div>
+                <div class="speed-group" role="group" aria-label="Playback speed">
+                  <button class="speed-btn" data-speed="0.5" type="button">0.5×</button>
+                  <button class="speed-btn active" data-speed="1" type="button">1×</button>
+                  <button class="speed-btn" data-speed="2" type="button">2×</button>
+                  <button class="speed-btn" data-speed="3" type="button">3×</button>
+                </div>
+              </div>
+
+              <div id="current-move-banner" class="current-move-banner">
+                <span id="current-move-badge" class="current-move-badge"></span>
+                <div class="current-move-copy">
+                  <div id="current-move-step" class="current-move-step">Ready</div>
+                  <div id="current-move-explain" class="current-move-explain"></div>
+                </div>
+              </div>
+
+              <div id="playback-controls" class="playback-controls">
+                <button id="btn-prev-step" class="btn btn-secondary" type="button" title="Previous move (Left arrow)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="19 20 9 12 19 4 19 20" />
+                    <line x1="5" y1="19" x2="5" y2="5" />
+                  </svg>
+                  <span>Prev</span>
+                </button>
+
+                <button id="btn-play-pause" class="btn btn-primary playback-play-btn" type="button" title="Play / Pause (Space)">
+                  <span id="play-pause-icon" class="btn-icon"></span>
+                  <span id="play-pause-label">Play</span>
+                </button>
+
+                <button id="btn-next-step" class="btn btn-secondary" type="button" title="Next move (Right arrow)">
+                  <span>Next</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="5 4 15 12 5 20 5 4" />
+                    <line x1="19" y1="5" x2="19" y2="19" />
+                  </svg>
+                </button>
+              </div>
+
+              <div id="solution-steps-list" class="solution-steps-list" role="list" aria-label="Solution moves"></div>
+            </section>
+
+            <!-- Face Turns -->
+            <section class="panel-card" aria-label="Face Turns">
+              <div class="panel-header">
+                <h2 class="panel-title">Face Turns</h2>
+              </div>
+              <div id="move-pad" class="move-pad"></div>
+              <div class="kbd-legend" aria-label="Keyboard shortcuts">
+                <span class="kbd-item"><kbd class="kbd">U D L R F B</kbd> Turn</span>
+                <span class="kbd-item"><kbd class="kbd">Shift</kbd> Inverse</span>
+                <span class="kbd-item"><kbd class="kbd">2</kbd> Double</span>
+              </div>
+            </section>
+          </div>
+
+          <!-- Manual Paint Net Panel -->
+          <div id="panel-paint" class="tab-pane hidden" role="tabpanel" aria-labelledby="tab-paint">
+            <section class="panel-card" aria-label="Manual Color Input">
+              <div class="panel-header">
+                <h2 class="panel-title">Paint Your Cube</h2>
+                <div class="net-tools">
+                  <button id="btn-net-from-3d" class="mini-btn" type="button" title="Copy colors from 3D cube">From 3D</button>
+                  <button id="btn-net-clear-outer" class="mini-btn" type="button" title="Clear outer stickers while keeping centers">Clear outer</button>
+                  <button id="btn-net-solved" class="mini-btn" type="button" title="Reset net to solved state">Solved</button>
+                </div>
+              </div>
+
+              <p class="net-instructions">
+                Pick a color, then tap or drag stickers to match your physical cube (U = Top, F = Front)
+              </p>
+
+              <div id="color-palette" class="color-palette" role="group" aria-label="Cube color palette"></div>
+
+              <div class="cube-net-wrap">
+                <div id="cube-net" class="cube-net" aria-label="Flat cube net"></div>
+              </div>
+
+              <div id="net-validation-status" class="validation-banner status-valid" role="status" aria-live="polite"></div>
+
+              <div class="net-actions">
+                <button id="btn-net-apply" class="btn btn-secondary" type="button">Apply to 3D</button>
+                <button id="btn-net-apply-solve" class="btn btn-primary" type="button">Apply &amp; Solve</button>
+              </div>
+            </section>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
