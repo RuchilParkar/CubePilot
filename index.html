@@ -160,6 +160,14 @@
                 <span class="kbd-item"><kbd class="kbd">2</kbd> Double</span>
               </div>
             </section>
+
+            <button id="btn-open-scanner-controls" class="btn btn-secondary btn-scan-trigger" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+                <circle cx="12" cy="13" r="3" />
+              </svg>
+              <span>Scan with camera</span>
+            </button>
           </div>
 
           <!-- Manual Paint Net Panel -->
@@ -174,6 +182,14 @@
                 </div>
               </div>
 
+              <button id="btn-open-scanner-paint" class="btn btn-secondary btn-scan-trigger" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+                  <circle cx="12" cy="13" r="3" />
+                </svg>
+                <span>Scan with camera</span>
+              </button>
+
               <p class="net-instructions">
                 Pick a color, then tap or drag stickers to match your physical cube (U = Top, F = Front)
               </p>
@@ -182,6 +198,14 @@
 
               <div class="cube-net-wrap">
                 <div id="cube-net" class="cube-net" aria-label="Flat cube net"></div>
+              </div>
+
+              <div id="scan-review-bar" class="scan-review-bar hidden">
+                <div id="scan-review-note" class="scan-review-note"></div>
+                <div class="scan-retake-row">
+                  <span class="scan-retake-label">Retake face</span>
+                  <div id="scan-retake-buttons" class="scan-retake-buttons"></div>
+                </div>
               </div>
 
               <div id="net-validation-status" class="validation-banner status-valid" role="status" aria-live="polite"></div>
@@ -194,6 +218,56 @@
           </div>
         </aside>
       </main>
+    </div>
+
+    <!-- Camera Scanner Modal -->
+    <div id="scanner-modal" class="scanner-modal hidden" role="dialog" aria-modal="true" aria-labelledby="scanner-step-title" aria-hidden="true">
+      <div class="scanner-card">
+        <div class="scanner-header">
+          <div class="scanner-header-copy">
+            <span id="scanner-step-badge" class="scanner-step-badge">Step 1 of 6</span>
+            <h2 id="scanner-step-title" class="scanner-step-title">White center, Blue on top</h2>
+          </div>
+          <button id="btn-scanner-close" class="icon-btn scanner-close-btn" type="button" aria-label="Close camera scanner">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+            <span>Close</span>
+          </button>
+        </div>
+
+        <div class="scanner-guide">
+          <div id="scanner-step-diagram" class="scanner-step-diagram"></div>
+          <div class="scanner-guide-copy">
+            <p id="scanner-step-instruction" class="scanner-step-instruction">White center facing camera · Blue side at top</p>
+            <div id="scanner-step-dots" class="scanner-step-dots" aria-label="Scan progress"></div>
+          </div>
+        </div>
+
+        <div class="scanner-viewport">
+          <video id="scanner-video" class="scanner-video" autoplay playsinline muted></video>
+          <div class="scanner-grid-mask" aria-hidden="true">
+            <div id="scanner-grid-overlay" class="scanner-grid-box"></div>
+          </div>
+
+          <div id="scanner-error-box" class="scanner-error-box hidden" role="alert">
+            <p id="scanner-error-text" class="scanner-error-text"></p>
+            <button id="btn-scanner-manual-fallback" class="btn btn-primary" type="button">Paint manually instead</button>
+          </div>
+        </div>
+
+        <div class="scanner-footer">
+          <div class="scanner-footer-left">
+            <button id="btn-scanner-prev" class="btn btn-secondary" type="button" disabled>Back</button>
+            <label class="mirror-toggle">
+              <input id="scanner-mirror-toggle" type="checkbox" />
+              <span>Mirror preview</span>
+            </label>
+          </div>
+          <button id="btn-scanner-capture" class="btn btn-primary scanner-capture-btn" type="button" disabled>Capture Face</button>
+        </div>
+      </div>
     </div>
 
     <script type="module" src="/src/main.js"></script>

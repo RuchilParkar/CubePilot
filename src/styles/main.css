@@ -804,6 +804,322 @@ button:focus-visible {
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.28);
 }
 
+.net-sticker.is-low-confidence {
+  position: relative;
+  box-shadow: inset 0 0 0 2px var(--warning), 0 0 0 1px rgba(245, 166, 35, 0.45);
+}
+
+.net-sticker.is-low-confidence::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--warning);
+  border: 1px solid var(--bg-deep);
+}
+
+.btn-scan-trigger {
+  width: 100%;
+}
+
+.scan-review-bar {
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--hairline);
+  background: var(--bg-raised);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.scan-review-note {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.scan-review-note.has-warnings {
+  color: var(--warning);
+}
+
+.scan-retake-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.scan-retake-label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.scan-retake-buttons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.retake-face-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--hairline);
+  background: var(--bg-page);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out), border-color 120ms var(--ease-out);
+}
+
+.retake-face-btn:hover {
+  background: var(--bg-raised-hover);
+  color: var(--text-primary);
+  border-color: var(--hairline-strong);
+}
+
+/* Camera Scanner Modal */
+.scanner-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(10, 10, 12, 0.84);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.scanner-card {
+  width: 100%;
+  max-width: 440px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  background: var(--bg-card);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.scanner-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.scanner-header-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.scanner-step-badge {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent);
+}
+
+.scanner-step-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.scanner-guide {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--bg-page);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+}
+
+.scanner-step-diagram {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scanner-guide-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.scanner-step-instruction {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.scanner-step-dots {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.scanner-step-dot {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid var(--hairline);
+  background: var(--bg-raised);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 120ms var(--ease-out), color 120ms var(--ease-out), background-color 120ms var(--ease-out);
+}
+
+.scanner-step-dot.is-captured {
+  border-color: rgba(76, 195, 138, 0.4);
+  color: var(--positive);
+}
+
+.scanner-step-dot.is-active {
+  border-color: var(--step-color, var(--accent));
+  background: var(--bg-raised-hover);
+  color: var(--text-primary);
+  box-shadow: inset 0 -2px 0 var(--step-color, var(--accent));
+}
+
+.scanner-step-dot:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.scanner-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: var(--bg-deep);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.scanner-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.scanner-video.is-mirrored {
+  transform: scaleX(-1);
+}
+
+.scanner-grid-mask {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.scanner-grid-box {
+  position: absolute;
+  inset: 11%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+  border-radius: 10px;
+  box-shadow: 0 0 0 999px rgba(10, 10, 12, 0.42);
+}
+
+.scanner-grid-cell {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scanner-grid-cell.is-center {
+  border-color: rgba(56, 189, 248, 0.85);
+}
+
+.scanner-cell-reticle {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 2px;
+}
+
+.scanner-error-box {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 15, 16, 0.94);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.scanner-error-text {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  max-width: 300px;
+}
+
+.scanner-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.scanner-footer-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mirror-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.mirror-toggle input {
+  accent-color: var(--accent);
+}
+
+.scanner-capture-btn {
+  min-width: 136px;
+}
+
 .validation-banner {
   padding: 12px;
   border-radius: 8px;

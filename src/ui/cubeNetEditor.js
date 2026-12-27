@@ -21,6 +21,7 @@ export class CubeNetEditor {
     onApply,
     onApplyAndSolve,
     onSyncFrom3D,
+    onStickersChange,
   }) {
     this.paletteEl = paletteEl;
     this.netEl = netEl;
@@ -28,9 +29,11 @@ export class CubeNetEditor {
     this.onApply = onApply;
     this.onApplyAndSolve = onApplyAndSolve;
     this.onSyncFrom3D = onSyncFrom3D;
+    this.onStickersChange = onStickersChange || null;
 
     this.stickers = SOLVED_FACELETS.split('');
     this.selectedColor = 'U';
+    this.lowConfidenceMap = new Map();
     this._isPainting = false;
     this._stickerButtons = new Array(54);
     this._paletteButtons = {};
@@ -100,7 +103,8 @@ export class CubeNetEditor {
         cell.type = 'button';
         cell.className = 'net-sticker';
         cell.dataset.index = String(idx);
-        cell.setAttribute('aria-label', `${block.label} sticker ${i + 1}`);
+        cell.dataset.baseLabel = `${block.label} sticker ${i + 1}`;
+        cell.setAttribute('aria-label', cell.dataset.baseLabel);
 
         if (i === 4) {
           cell.classList.add('is-center');
@@ -114,7 +118,6 @@ export class CubeNetEditor {
         });
 
         cell.addEventListener('click', (e) => {
-          // Support keyboard activation (Enter/Space) when detail === 0
           if (e.detail === 0) {
             this.paintSticker(idx);
           }
@@ -162,14 +165,31 @@ export class CubeNetEditor {
 
   paintSticker(index) {
     if (index < 0 || index >= 54) return;
-    if (this.stickers[index] === this.selectedColor) return;
+    const changedColor = this.stickers[index] !== this.selectedColor;
+    const hadFlag = this.lowConfidenceMap.delete(index);
+    if (!changedColor && !hadFlag) return;
+
     this.stickers[index] = this.selectedColor;
     this.render();
+    if (this.onStickersChange) {
+      this.onStickersChange({ lowConfidenceCount: this.lowConfidenceMap.size });
+    }
   }
 
   loadFromFacelets(facelets) {
     if (typeof facelets !== 'string' || facelets.length !== 54) return;
     this.stickers = facelets.split('');
+    this.lowConfidenceMap.clear();
+    this.render();
+  }
+
+  loadScanResult({ stickers, lowConfidence = [] }) {
+    if (!Array.isArray(stickers) || stickers.length !== 54) return;
+    this.stickers = [...stickers];
+    this.lowConfidenceMap.clear();
+    for (const item of lowConfidence) {
+      this.lowConfidenceMap.set(item.index, item);
+    }
     this.render();
   }
 
@@ -179,11 +199,13 @@ export class CubeNetEditor {
         this.stickers[i] = null;
       }
     }
+    this.lowConfidenceMap.clear();
     this.render();
   }
 
   resetSolved() {
     this.stickers = SOLVED_FACELETS.split('');
+    this.lowConfidenceMap.clear();
     this.render();
   }
 
@@ -218,6 +240,16 @@ export class CubeNetEditor {
         cell.style.backgroundColor = '';
         cell.style.color = '';
         cell.classList.add('unpainted');
+      }
+
+      const lowConf = this.lowConfidenceMap.get(i);
+      cell.classList.toggle('is-low-confidence', Boolean(lowConf));
+      if (lowConf) {
+        cell.title = lowConf.reason;
+        cell.setAttribute('aria-label', `${cell.dataset.baseLabel} (low confidence: ${lowConf.reason})`);
+      } else {
+        cell.removeAttribute('title');
+        cell.setAttribute('aria-label', cell.dataset.baseLabel);
       }
     }
 

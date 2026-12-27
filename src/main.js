@@ -7,6 +7,8 @@ import { SolutionPlaybackController } from './cube/solutionController.js';
 import { CubeTimer } from './cube/timer.js';
 import { KeyboardMoveController } from './ui/keyboardControls.js';
 import { CubeNetEditor } from './ui/cubeNetEditor.js';
+import { CameraScannerModal } from './camera/cameraScanner.js';
+import { SCAN_STEPS } from './camera/scanSteps.js';
 
 const PLAY_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4" /></svg>`;
 const PAUSE_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" /></svg>`;
@@ -56,6 +58,11 @@ const netClearOuterBtn = document.getElementById('btn-net-clear-outer');
 const netSolvedBtn = document.getElementById('btn-net-solved');
 const netApplyBtn = document.getElementById('btn-net-apply');
 const netApplySolveBtn = document.getElementById('btn-net-apply-solve');
+const openScannerControlsBtn = document.getElementById('btn-open-scanner-controls');
+const openScannerPaintBtn = document.getElementById('btn-open-scanner-paint');
+const scanReviewBarEl = document.getElementById('scan-review-bar');
+const scanReviewNoteEl = document.getElementById('scan-review-note');
+const scanRetakeButtonsEl = document.getElementById('scan-retake-buttons');
 
 const cube3D = new RubiksCube3D(viewportEl);
 const timer = new CubeTimer((formatted) => {
@@ -66,6 +73,8 @@ let activeTab = 'controls';
 let isSolving = false;
 let playLoopTimer = null;
 let netDraftDirty = false;
+let lastScanCaptures = null;
+let lastCenterWarnings = [];
 
 const solverClient = new SolverClient({
   onStatusChange: (status) => {
@@ -98,7 +107,88 @@ const netEditor = new CubeNetEditor({
   onApplyAndSolve: (facelets) => {
     applyPaintedState(facelets, { andSolve: true });
   },
+  onStickersChange: ({ lowConfidenceCount }) => {
+    if (lastScanCaptures) {
+      renderScanReviewBar(lowConfidenceCount, lastCenterWarnings);
+    }
+  },
 });
+
+function renderScanReviewBar(lowConfidenceCount, centerWarnings = []) {
+  if (!lastScanCaptures) {
+    scanReviewBarEl.classList.add('hidden');
+    return;
+  }
+  scanReviewBarEl.classList.remove('hidden');
+
+  const messages = [];
+  if (centerWarnings.length > 0) {
+    messages.push(centerWarnings[0]);
+  }
+  if (lowConfidenceCount > 0) {
+    messages.push(
+      `${lowConfidenceCount} low-confidence sticker${lowConfidenceCount === 1 ? '' : 's'} marked (?) — tap to adjust or retake`
+    );
+  } else if (centerWarnings.length === 0) {
+    messages.push('All 6 faces scanned — review the net or retake any face');
+  }
+
+  scanReviewNoteEl.textContent = messages.join(' · ');
+  scanReviewNoteEl.classList.toggle('has-warnings', lowConfidenceCount > 0 || centerWarnings.length > 0);
+}
+
+function clearScanReview() {
+  lastScanCaptures = null;
+  lastCenterWarnings = [];
+  scanReviewBarEl.classList.add('hidden');
+}
+
+function buildRetakeButtons() {
+  scanRetakeButtonsEl.innerHTML = '';
+  for (const step of SCAN_STEPS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'retake-face-btn';
+    btn.title = `Retake ${step.title}`;
+    const dot = document.createElement('span');
+    dot.className = 'face-dot';
+    dot.style.backgroundColor = COLOR_INFO[step.centerColor].hex;
+    btn.appendChild(dot);
+    btn.appendChild(document.createTextNode(step.face));
+    btn.addEventListener('click', () => {
+      scanner.open({ retakeFace: step.face, existingCaptures: lastScanCaptures });
+    });
+    scanRetakeButtonsEl.appendChild(btn);
+  }
+}
+
+const scanner = new CameraScannerModal({
+  modalEl: document.getElementById('scanner-modal'),
+  videoEl: document.getElementById('scanner-video'),
+  gridOverlayEl: document.getElementById('scanner-grid-overlay'),
+  stepBadgeEl: document.getElementById('scanner-step-badge'),
+  stepTitleEl: document.getElementById('scanner-step-title'),
+  stepInstructionEl: document.getElementById('scanner-step-instruction'),
+  stepDiagramEl: document.getElementById('scanner-step-diagram'),
+  stepDotsEl: document.getElementById('scanner-step-dots'),
+  errorBoxEl: document.getElementById('scanner-error-box'),
+  errorTextEl: document.getElementById('scanner-error-text'),
+  captureBtn: document.getElementById('btn-scanner-capture'),
+  prevBtn: document.getElementById('btn-scanner-prev'),
+  closeBtn: document.getElementById('btn-scanner-close'),
+  fallbackManualBtn: document.getElementById('btn-scanner-manual-fallback'),
+  mirrorToggleEl: document.getElementById('scanner-mirror-toggle'),
+  onScanComplete: ({ stickers, lowConfidence, centerWarnings, capturedByFace }) => {
+    lastScanCaptures = capturedByFace;
+    lastCenterWarnings = centerWarnings || [];
+    netDraftDirty = true;
+    netEditor.loadScanResult({ stickers, lowConfidence });
+    renderScanReviewBar(lowConfidence.length, lastCenterWarnings);
+    setTab('paint');
+  },
+});
+
+buildRetakeButtons();
 
 function setTab(mode) {
   activeTab = mode === 'paint' ? 'paint' : 'controls';
@@ -133,6 +223,7 @@ function applyPaintedState(facelets, { andSolve }) {
   cubeState.loadFromFacelets(facelets);
   cube3D.syncFromFacelets(facelets);
   netDraftDirty = false;
+  clearScanReview();
   scrambleReadoutEl.classList.add('hidden');
   scrambleReadoutEl.textContent = '';
 
@@ -302,6 +393,7 @@ function handleScramble() {
   cube3D.syncFromFacelets(SOLVED_FACELETS);
   cube3D.enqueueMoves(scrambleMoves, { durationMs: 65 });
   netDraftDirty = false;
+  clearScanReview();
   netEditor.loadFromFacelets(cubeState.asString());
   orientationHintEl.textContent = 'White Top · Green Front';
 
@@ -320,6 +412,7 @@ function handleReset() {
   cubeState.reset();
   cube3D.syncFromFacelets(SOLVED_FACELETS);
   netDraftDirty = false;
+  clearScanReview();
   netEditor.loadFromFacelets(SOLVED_FACELETS);
   orientationHintEl.textContent = 'White Top · Green Front';
   scrambleReadoutEl.classList.add('hidden');
@@ -526,17 +619,28 @@ tabPaintBtn.addEventListener('click', () => setTab('paint'));
 
 netFrom3dBtn.addEventListener('click', () => {
   netDraftDirty = false;
+  clearScanReview();
   netEditor.loadFromFacelets(cubeState.asString());
 });
 
 netClearOuterBtn.addEventListener('click', () => {
   netDraftDirty = true;
+  clearScanReview();
   netEditor.clearOuterStickers();
 });
 
 netSolvedBtn.addEventListener('click', () => {
   netDraftDirty = false;
+  clearScanReview();
   netEditor.resetSolved();
+});
+
+openScannerControlsBtn.addEventListener('click', () => {
+  scanner.open();
+});
+
+openScannerPaintBtn.addEventListener('click', () => {
+  scanner.open();
 });
 
 // Mark draft dirty whenever user manually clicks inside the net
@@ -547,9 +651,9 @@ document.getElementById('cube-net').addEventListener('pointerdown', () => {
 netApplyBtn.addEventListener('click', () => netEditor.triggerApply());
 netApplySolveBtn.addEventListener('click', () => netEditor.triggerApplyAndSolve());
 
-// Palette quick-select 1..6 when Paint Net tab is active
+// Palette quick-select 1..6 when Paint Net tab is active (and scanner closed)
 window.addEventListener('keydown', (e) => {
-  if (activeTab !== 'paint' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (activeTab !== 'paint' || scanner.isOpen || e.ctrlKey || e.metaKey || e.altKey) return;
   const digit = Number(e.key);
   if (digit >= 1 && digit <= 6) {
     netEditor.setSelectedColor(FACES[digit - 1]);
@@ -566,7 +670,7 @@ nextStepBtn.addEventListener('click', handleStepNext);
 resetViewBtn.addEventListener('click', () => cube3D.resetView());
 
 const keyboard = new KeyboardMoveController({
-  isBlocked: () => activeTab === 'paint',
+  isBlocked: () => activeTab === 'paint' || scanner.isOpen,
   onMove: (move) => performManualMove(move),
   onUndo: () => handleUndo(),
   onTogglePlay: () => handleTogglePlay(),
