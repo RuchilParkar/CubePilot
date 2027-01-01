@@ -1,6 +1,7 @@
 import { COLOR_INFO, FACES } from '../cube/constants.js';
 import { SOLVED_FACELETS } from '../cube/cubeState.js';
 import { countFaceletColors, validateCubeInput } from '../cube/validator.js';
+import { getColorName, t } from '../i18n/index.js';
 
 const NET_LAYOUT = [
   { face: 'U', label: 'U', col: 2, row: 1, baseIndex: 0 },
@@ -33,10 +34,13 @@ export class CubeNetEditor {
 
     this.stickers = SOLVED_FACELETS.split('');
     this.selectedColor = 'U';
+    this.zoomFace = null; // null = full 4x3 net, or 'U'|'L'|'F'|'R'|'B'|'D'
     this.lowConfidenceMap = new Map();
     this._isPainting = false;
     this._stickerButtons = new Array(54);
+    this._faceBlocks = {};
     this._paletteButtons = {};
+    this._paletteNames = {};
     this._countLabels = {};
 
     this._onPointerMove = this._onPointerMove.bind(this);
@@ -51,11 +55,12 @@ export class CubeNetEditor {
     this.paletteEl.innerHTML = '';
     for (const face of FACES) {
       const info = COLOR_INFO[face];
+      const colorLabel = getColorName(face);
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'palette-swatch';
       btn.dataset.color = face;
-      btn.setAttribute('aria-label', `Select ${info.name} color`);
+      btn.setAttribute('aria-label', t('netEditor.selectColorAria', { color: colorLabel }));
       btn.setAttribute('aria-pressed', String(face === this.selectedColor));
 
       const chip = document.createElement('span');
@@ -67,7 +72,7 @@ export class CubeNetEditor {
 
       const nameEl = document.createElement('span');
       nameEl.className = 'swatch-name';
-      nameEl.textContent = info.name;
+      nameEl.textContent = colorLabel;
 
       const countEl = document.createElement('span');
       countEl.className = 'swatch-count';
@@ -84,6 +89,7 @@ export class CubeNetEditor {
 
       this.paletteEl.appendChild(btn);
       this._paletteButtons[face] = btn;
+      this._paletteNames[face] = nameEl;
       this._countLabels[face] = countEl;
     }
   }
@@ -93,9 +99,11 @@ export class CubeNetEditor {
     for (const block of NET_LAYOUT) {
       const faceGrid = document.createElement('div');
       faceGrid.className = 'net-face';
+      faceGrid.dataset.face = block.face;
       faceGrid.style.gridColumn = String(block.col);
       faceGrid.style.gridRow = String(block.row);
-      faceGrid.setAttribute('aria-label', `${block.label} face`);
+      faceGrid.setAttribute('aria-label', t('netEditor.faceAriaLabel', { face: block.label }));
+      this._faceBlocks[block.face] = faceGrid;
 
       for (let i = 0; i < 9; i++) {
         const idx = block.baseIndex + i;
@@ -103,8 +111,9 @@ export class CubeNetEditor {
         cell.type = 'button';
         cell.className = 'net-sticker';
         cell.dataset.index = String(idx);
-        cell.dataset.baseLabel = `${block.label} sticker ${i + 1}`;
-        cell.setAttribute('aria-label', cell.dataset.baseLabel);
+        cell.dataset.face = block.label;
+        cell.dataset.slotNum = String(i + 1);
+        cell.setAttribute('aria-label', t('netEditor.stickerAriaLabel', { face: block.label, num: i + 1 }));
 
         if (i === 4) {
           cell.classList.add('is-center');
@@ -163,6 +172,25 @@ export class CubeNetEditor {
     }
   }
 
+  setZoomFace(face) {
+    const valid = face && this._faceBlocks[face] ? face : null;
+    this.zoomFace = valid;
+    this.netEl.classList.toggle('is-zoomed', Boolean(valid));
+    for (const [f, blockEl] of Object.entries(this._faceBlocks)) {
+      blockEl.classList.toggle('is-zoom-hidden', Boolean(valid && f !== valid));
+      blockEl.classList.toggle('is-zoom-target', f === valid);
+    }
+  }
+
+  getFacesWithLowConfidence() {
+    const flagged = new Set();
+    for (const idx of this.lowConfidenceMap.keys()) {
+      const block = NET_LAYOUT.find((b) => idx >= b.baseIndex && idx < b.baseIndex + 9);
+      if (block) flagged.add(block.face);
+    }
+    return flagged;
+  }
+
   paintSticker(index) {
     if (index < 0 || index >= 54) return;
     const changedColor = this.stickers[index] !== this.selectedColor;
@@ -213,19 +241,56 @@ export class CubeNetEditor {
     return validateCubeInput(this.stickers);
   }
 
+  _formatLowConfidenceReason(item) {
+    if (!item) return '';
+    if (item.reasonType === 'closePair') {
+      return t('scanner.classifier.closePair', {
+        assigned: getColorName(item.assigned),
+        runnerUp: getColorName(item.runnerUp),
+      });
+    }
+    if (item.reasonType === 'balanceAdjusted') {
+      return t('scanner.classifier.balanceAdjusted', {
+        runnerUp: getColorName(item.runnerUp),
+      });
+    }
+    if (item.reasonType === 'uncertainLighting') {
+      return t('scanner.classifier.uncertainLighting', {
+        runnerUp: getColorName(item.runnerUp),
+      });
+    }
+    return item.reason || '';
+  }
+
+  refreshLocale() {
+    this.render();
+  }
+
   render() {
     const { counts, unpainted } = countFaceletColors(this.stickers);
 
     for (const face of FACES) {
       const btn = this._paletteButtons[face];
+      const colorLabel = getColorName(face);
       btn.classList.toggle('active', face === this.selectedColor);
       btn.setAttribute('aria-pressed', String(face === this.selectedColor));
+      btn.setAttribute('aria-label', t('netEditor.selectColorAria', { color: colorLabel }));
+      if (this._paletteNames[face]) {
+        this._paletteNames[face].textContent = colorLabel;
+      }
 
       const countEl = this._countLabels[face];
       const count = counts[face];
       countEl.textContent = `${count}/9`;
       countEl.classList.toggle('count-ok', count === 9);
       countEl.classList.toggle('count-over', count > 9);
+    }
+
+    for (const block of NET_LAYOUT) {
+      const faceEl = this._faceBlocks[block.face];
+      if (faceEl) {
+        faceEl.setAttribute('aria-label', t('netEditor.faceAriaLabel', { face: block.label }));
+      }
     }
 
     for (let i = 0; i < 54; i++) {
@@ -242,14 +307,26 @@ export class CubeNetEditor {
         cell.classList.add('unpainted');
       }
 
+      const baseAria = t('netEditor.stickerAriaLabel', {
+        face: cell.dataset.face,
+        num: cell.dataset.slotNum,
+      });
       const lowConf = this.lowConfidenceMap.get(i);
       cell.classList.toggle('is-low-confidence', Boolean(lowConf));
       if (lowConf) {
-        cell.title = lowConf.reason;
-        cell.setAttribute('aria-label', `${cell.dataset.baseLabel} (low confidence: ${lowConf.reason})`);
+        const reason = this._formatLowConfidenceReason(lowConf);
+        cell.title = reason;
+        cell.setAttribute(
+          'aria-label',
+          t('netEditor.stickerLowConfAria', {
+            face: cell.dataset.face,
+            num: cell.dataset.slotNum,
+            reason,
+          })
+        );
       } else {
         cell.removeAttribute('title');
-        cell.setAttribute('aria-label', cell.dataset.baseLabel);
+        cell.setAttribute('aria-label', baseAria);
       }
     }
 
@@ -260,7 +337,10 @@ export class CubeNetEditor {
     this.statusEl.classList.remove('status-valid', 'status-error', 'status-incomplete');
     if (unpainted > 0) {
       this.statusEl.classList.add('status-incomplete');
-      this.statusEl.textContent = `Paint ${unpainted} more sticker${unpainted === 1 ? '' : 's'} to validate`;
+      this.statusEl.textContent = t(
+        unpainted === 1 ? 'netEditor.paintRemainingSingular' : 'netEditor.paintRemainingPlural',
+        { count: unpainted }
+      );
       return;
     }
 
@@ -268,8 +348,8 @@ export class CubeNetEditor {
     if (result.valid) {
       this.statusEl.classList.add('status-valid');
       this.statusEl.textContent = result.isSolved
-        ? 'Valid cube state — already solved'
-        : 'Valid solvable cube — ready to apply or solve';
+        ? t('netEditor.validSolved')
+        : t('netEditor.validSolvable');
     } else {
       this.statusEl.classList.add('status-error');
       this.statusEl.textContent = result.error;

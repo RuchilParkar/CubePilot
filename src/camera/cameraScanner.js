@@ -1,24 +1,29 @@
-import { COLOR_INFO } from '../cube/constants.js';
+import { getColorName, t } from '../i18n/index.js';
 import { classifyScannedFaces, sampleFaceGridFromImageData } from './colorClassifier.js';
-import { getScanStepByFace, renderStepDiagramSvg, SCAN_STEPS } from './scanSteps.js';
+import {
+  getScanStepByFace,
+  getScanStepTitle,
+  renderStepDiagramSvg,
+  SCAN_STEPS,
+} from './scanSteps.js';
 
 const CAPTURE_CANVAS_SIZE = 360;
 
 export function formatCameraError(err) {
   const name = err?.name || '';
   if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
-    return 'Camera permission was denied. Allow camera access in your browser settings, or close this dialog to paint colors manually.';
+    return t('scanner.errors.denied');
   }
   if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError') {
-    return 'No usable camera was found on this device. You can still paint your cube colors manually.';
+    return t('scanner.errors.notFound');
   }
   if (name === 'NotReadableError' || name === 'TrackStartError') {
-    return 'Camera is currently busy in another app or tab. Close the other app or paint colors manually.';
+    return t('scanner.errors.busy');
   }
   if (err?.message === 'CAMERA_UNSUPPORTED') {
-    return 'Camera access is not supported in this browser or non-HTTPS context. You can paint colors manually instead.';
+    return t('scanner.errors.unsupported');
   }
-  return `Unable to start the camera (${err?.message || 'unknown error'}). Manual painting remains available.`;
+  return t('scanner.errors.generic', { detail: err?.message || 'unknown error' });
 }
 
 /**
@@ -91,6 +96,7 @@ export class CameraScannerModal {
     this.currentStepIdx = 0;
     this.retakeOnlyFace = null;
     this.capturedByFace = {};
+    this._lastError = null;
     this._canvas = typeof document !== 'undefined' ? document.createElement('canvas') : null;
     this._openSessionId = 0;
 
@@ -267,6 +273,7 @@ export class CameraScannerModal {
     } catch (err) {
       if (!this.isOpen || sessionId !== this._openSessionId) return;
       this.stopCamera();
+      this._lastError = err;
       this._showError(formatCameraError(err));
     }
   }
@@ -282,26 +289,40 @@ export class CameraScannerModal {
   }
 
   _hideError() {
+    this._lastError = null;
     if (this.errorBoxEl) {
       this.errorBoxEl.classList.add('hidden');
     }
   }
 
+  refreshLocale() {
+    if (this.isOpen) {
+      this._renderStep();
+      if (this._lastError) {
+        this._showError(formatCameraError(this._lastError));
+      }
+    }
+  }
+
   _renderStep() {
     const step = SCAN_STEPS[this.currentStepIdx];
-    const centerInfo = COLOR_INFO[step.centerColor];
-    const topInfo = COLOR_INFO[step.topColor];
+    const centerName = getColorName(step.centerColor);
+    const topName = getColorName(step.topColor);
+    const alreadyCaptured = Boolean(this.capturedByFace[step.face]);
 
     if (this.stepBadgeEl) {
       this.stepBadgeEl.textContent = this.retakeOnlyFace
-        ? `Retake ${step.face} (${centerInfo.name})`
-        : `Step ${step.stepNumber} of ${SCAN_STEPS.length}`;
+        ? t('scanner.retakeBadge', { face: step.face, color: centerName })
+        : t('scanner.stepBadge', { current: step.stepNumber, total: SCAN_STEPS.length });
     }
     if (this.stepTitleEl) {
-      this.stepTitleEl.textContent = step.title;
+      this.stepTitleEl.textContent = getScanStepTitle(step);
     }
     if (this.stepInstructionEl) {
-      this.stepInstructionEl.textContent = `${centerInfo.name} center facing camera · ${topInfo.name} side at top`;
+      this.stepInstructionEl.textContent = t('scanner.instructionPattern', {
+        center: centerName,
+        top: topName,
+      });
     }
     if (this.stepDiagramEl) {
       this.stepDiagramEl.innerHTML = renderStepDiagramSvg(step);
@@ -309,13 +330,21 @@ export class CameraScannerModal {
 
     if (this.prevBtn) {
       this.prevBtn.disabled = Boolean(this.retakeOnlyFace) || this.currentStepIdx === 0;
+      this.prevBtn.textContent = t('scanner.retakePrev');
+      this.prevBtn.setAttribute('aria-label', t('scanner.retakePrevAria'));
     }
 
     if (this.captureBtn) {
-      this.captureBtn.textContent =
-        this.retakeOnlyFace || this.currentStepIdx === SCAN_STEPS.length - 1
-          ? 'Capture & Finish'
-          : 'Capture Face';
+      const isFinal = this.retakeOnlyFace || this.currentStepIdx === SCAN_STEPS.length - 1;
+      if (alreadyCaptured) {
+        this.captureBtn.textContent = isFinal
+          ? t('scanner.retakeFinish')
+          : t('scanner.retakeFaceBtn');
+      } else {
+        this.captureBtn.textContent = isFinal
+          ? t('scanner.captureFinish')
+          : t('scanner.captureFace');
+      }
     }
 
     this._renderStepDots();
@@ -329,8 +358,16 @@ export class CameraScannerModal {
       btn.type = 'button';
       btn.className = 'scanner-step-dot';
       btn.textContent = step.face;
-      btn.title = step.title;
-      btn.style.setProperty('--step-color', COLOR_INFO[step.centerColor].hex);
+      btn.title = getScanStepTitle(step);
+      btn.dataset.face = step.face;
+      btn.style.setProperty('--step-color', {
+        U: '#f8fafc',
+        R: '#c81e2b',
+        F: '#009e60',
+        D: '#ffd500',
+        L: '#ff7814',
+        B: '#0051ba',
+      }[step.centerColor]);
 
       const captured = Boolean(this.capturedByFace[step.face]);
       btn.classList.toggle('is-captured', captured);

@@ -1,4 +1,5 @@
-import { COLOR_INFO, FACES } from '../cube/constants.js';
+import { FACES } from '../cube/constants.js';
+import { getColorName, t } from '../i18n/index.js';
 import { SCAN_STEPS } from './scanSteps.js';
 
 // D65 reference white point
@@ -261,7 +262,10 @@ export function classifyScannedFaces(capturedByFace) {
       const d = labDistance(references[f1], references[f2]);
       if (d < 12) {
         centerWarnings.push(
-          `${COLOR_INFO[f1].name} and ${COLOR_INFO[f2].name} centers look very similar — check that all 6 distinct faces were scanned`
+          t('scanner.classifier.centerSimilar', {
+            colorA: getColorName(f1),
+            colorB: getColorName(f2),
+          })
         );
       }
     }
@@ -314,13 +318,24 @@ export function classifyScannedFaces(capturedByFace) {
     const marginThreshold = isConfusablePair ? 15 : 8;
 
     if (margin < marginThreshold || assignedCost > 40) {
+      let reasonType;
       let reason;
       if (isConfusablePair) {
-        reason = `${COLOR_INFO[assignedCode].name} vs ${COLOR_INFO[runnerUpCode].name} match is close`;
+        reasonType = 'closePair';
+        reason = t('scanner.classifier.closePair', {
+          assigned: getColorName(assignedCode),
+          runnerUp: getColorName(runnerUpCode),
+        });
       } else if (margin < 0) {
-        reason = `Adjusted for 9-per-color balance (close to ${COLOR_INFO[runnerUpCode].name})`;
+        reasonType = 'balanceAdjusted';
+        reason = t('scanner.classifier.balanceAdjusted', {
+          runnerUp: getColorName(runnerUpCode),
+        });
       } else {
-        reason = `Uncertain lighting (close to ${COLOR_INFO[runnerUpCode].name})`;
+        reasonType = 'uncertainLighting';
+        reason = t('scanner.classifier.uncertainLighting', {
+          runnerUp: getColorName(runnerUpCode),
+        });
       }
 
       lowConfidence.push({
@@ -328,6 +343,7 @@ export function classifyScannedFaces(capturedByFace) {
         assigned: assignedCode,
         runnerUp: runnerUpCode,
         margin: Math.round(margin * 10) / 10,
+        reasonType,
         reason,
       });
     }

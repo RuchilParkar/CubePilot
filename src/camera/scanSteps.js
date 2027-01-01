@@ -1,4 +1,5 @@
 import { COLOR_INFO } from '../cube/constants.js';
+import { getColorName, t } from '../i18n/index.js';
 
 /**
  * Guided 6-face scan sequence in exact cubejs face order: U -> R -> F -> D -> L -> B.
@@ -83,6 +84,14 @@ export function getScanStepByFace(face) {
   return SCAN_STEPS.find((s) => s.face === face) || null;
 }
 
+export function getScanStepTitle(step) {
+  return t(`scanner.steps.${step.face}.title`);
+}
+
+export function getScanStepInstruction(step) {
+  return t(`scanner.steps.${step.face}.instruction`);
+}
+
 /**
  * Generates a small SVG orientation diagram for a guided scan step:
  * shows the target center color in a 3x3 face grid plus the top-edge neighbor bar.
@@ -90,7 +99,8 @@ export function getScanStepByFace(face) {
 export function renderStepDiagramSvg(step) {
   const centerHex = COLOR_INFO[step.centerColor].hex;
   const topHex = COLOR_INFO[step.topColor].hex;
-  const topName = COLOR_INFO[step.topColor].name;
+  const topName = getColorName(step.topColor);
+  const title = getScanStepTitle(step);
 
   const cells = [];
   for (let row = 0; row < 3; row++) {
@@ -98,8 +108,8 @@ export function renderStepDiagramSvg(step) {
       const x = 14 + col * 14;
       const y = 22 + row * 14;
       const isCenter = row === 1 && col === 1;
-      const fill = isCenter ? centerHex : '#2a2a2e';
-      const stroke = isCenter ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.12)';
+      const fill = isCenter ? centerHex : '#cbd5e1';
+      const stroke = isCenter ? 'rgba(22,32,50,0.45)' : 'rgba(22,32,50,0.16)';
       cells.push(
         `<rect x="${x}" y="${y}" width="12" height="12" rx="2.5" fill="${fill}" stroke="${stroke}" stroke-width="1" />`
       );
@@ -107,12 +117,12 @@ export function renderStepDiagramSvg(step) {
   }
 
   return `
-    <svg width="68" height="70" viewBox="0 0 68 70" fill="none" aria-label="Diagram: ${step.title}">
-      <rect x="14" y="4" width="40" height="8" rx="3" fill="${topHex}" stroke="rgba(255,255,255,0.3)" stroke-width="1" />
-      <path d="M34 14 L31 18 H37 Z" fill="#a1a1a6" />
-      <rect x="10" y="19" width="48" height="47" rx="6" fill="#111113" stroke="rgba(255,255,255,0.14)" stroke-width="1" />
+    <svg width="68" height="70" viewBox="0 0 68 70" fill="none" aria-label="${t('scanner.diagramAriaLabel', { title })}">
+      <rect x="14" y="4" width="40" height="8" rx="3" fill="${topHex}" stroke="rgba(22,32,50,0.35)" stroke-width="1" />
+      <path d="M34 14 L31 18 H37 Z" fill="#526077" />
+      <rect x="10" y="19" width="48" height="47" rx="6" fill="#232c3d" stroke="rgba(22,32,50,0.2)" stroke-width="1" />
       ${cells.join('')}
-      <title>${topName} side on top</title>
+      <title>${t('scanner.diagramTitle', { top: topName })}</title>
     </svg>
   `.trim();
 }

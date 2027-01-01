@@ -1,8 +1,9 @@
 import Cube from 'cubejs';
-import { COLOR_INFO, FACES } from './constants.js';
+import { FACES } from './constants.js';
+import { getColorName, getFaceName, t } from '../i18n/index.js';
 
 const CENTER_INDICES = [4, 13, 22, 31, 40, 49];
-const FACE_LABELS = ['Up', 'Right', 'Front', 'Down', 'Left', 'Back'];
+const FACE_CODES = ['U', 'R', 'F', 'D', 'L', 'B'];
 
 const OPPOSITE_PAIR = {
   U: 'D',
@@ -93,7 +94,11 @@ const VALID_CENTER_MAP = (() => {
 })();
 
 function colorName(code) {
-  return COLOR_INFO[code]?.name || code;
+  return getColorName(code);
+}
+
+function faceLabel(idx) {
+  return getFaceName(FACE_CODES[idx]);
 }
 
 function sameTripleCyclic(a, b) {
@@ -134,7 +139,7 @@ export function validateCubeInput(input) {
     return {
       valid: false,
       code: 'LENGTH',
-      error: 'Cube input must contain all 54 stickers.',
+      error: t('validator.length'),
     };
   }
 
@@ -143,7 +148,9 @@ export function validateCubeInput(input) {
     return {
       valid: false,
       code: 'UNPAINTED',
-      error: `${unpainted} sticker${unpainted === 1 ? ' is' : 's are'} still unpainted. Fill all 54 stickers before solving.`,
+      error: t(unpainted === 1 ? 'validator.unpaintedSingular' : 'validator.unpaintedPlural', {
+        count: unpainted,
+      }),
     };
   }
 
@@ -158,7 +165,7 @@ export function validateCubeInput(input) {
     return {
       valid: false,
       code: 'COLOR_COUNT',
-      error: `Each color must appear exactly 9 times (${countErrors.join(', ')}).`,
+      error: t('validator.colorCount', { details: countErrors.join(', ') }),
     };
   }
 
@@ -168,11 +175,14 @@ export function validateCubeInput(input) {
   for (let i = 0; i < 6; i++) {
     const c = centers[i];
     if (centerSeen.has(c)) {
-      const prevFace = FACE_LABELS[centerSeen.get(c)];
       return {
         valid: false,
         code: 'DUPLICATE_CENTER',
-        error: `Invalid centers: ${colorName(c)} appears on both ${prevFace} and ${FACE_LABELS[i]} centers.`,
+        error: t('validator.duplicateCenter', {
+          color: colorName(c),
+          faceA: faceLabel(centerSeen.get(c)),
+          faceB: faceLabel(i),
+        }),
       };
     }
     centerSeen.set(c, i);
@@ -189,7 +199,12 @@ export function validateCubeInput(input) {
       return {
         valid: false,
         code: 'OPPOSITE_CENTERS',
-        error: `Invalid center layout: ${colorName(centers[a])} (${FACE_LABELS[a]}) must sit opposite ${colorName(OPPOSITE_PAIR[centers[a]])}, not ${colorName(centers[b])}.`,
+        error: t('validator.oppositeCenters', {
+          colorA: colorName(centers[a]),
+          faceA: faceLabel(a),
+          expectedColor: colorName(OPPOSITE_PAIR[centers[a]]),
+          actualColor: colorName(centers[b]),
+        }),
       };
     }
   }
@@ -205,12 +220,16 @@ export function validateCubeInput(input) {
       }
     }
     const hint = expectedR
-      ? ` With ${colorName(centers[0])} on Up and ${colorName(centers[2])} on Front, Right must be ${colorName(expectedR)}.`
+      ? t('validator.centerChiralityHint', {
+          upColor: colorName(centers[0]),
+          frontColor: colorName(centers[2]),
+          expectedRight: colorName(expectedR),
+        })
       : '';
     return {
       valid: false,
       code: 'CENTER_CHIRALITY',
-      error: `Impossible center orientation (mirrored color scheme).${hint}`,
+      error: `${t('validator.centerChirality')}${hint}`,
     };
   }
 
@@ -235,7 +254,10 @@ export function validateCubeInput(input) {
       return {
         valid: false,
         code: 'INVALID_CORNER',
-        error: `Impossible corner piece at ${CORNER_NAMES[i]}: ${stickerColors.map(colorName).join('-')} is not a real corner piece.`,
+        error: t('validator.invalidCorner', {
+          corner: CORNER_NAMES[i],
+          colors: stickerColors.map(colorName).join('-'),
+        }),
       };
     }
 
@@ -243,7 +265,10 @@ export function validateCubeInput(input) {
       return {
         valid: false,
         code: 'CORNER_STICKER_ORDER',
-        error: `Impossible corner sticker order at ${CORNER_NAMES[i]} (${stickerColors.map(colorName).join('-')}). Two stickers on this corner are swapped.`,
+        error: t('validator.cornerOrder', {
+          corner: CORNER_NAMES[i],
+          colors: stickerColors.map(colorName).join('-'),
+        }),
       };
     }
 
@@ -251,7 +276,9 @@ export function validateCubeInput(input) {
       return {
         valid: false,
         code: 'DUPLICATE_CORNER',
-        error: `Duplicate corner piece: ${CORNER_COLORS[matchedId].map(colorName).join('-')} appears more than once.`,
+        error: t('validator.duplicateCorner', {
+          colors: CORNER_COLORS[matchedId].map(colorName).join('-'),
+        }),
       };
     }
     seenCorners.add(matchedId);
@@ -276,7 +303,11 @@ export function validateCubeInput(input) {
       return {
         valid: false,
         code: 'INVALID_EDGE',
-        error: `Impossible edge piece at ${EDGE_NAMES[i]}: ${colorName(s0)}-${colorName(s1)} is not a real edge piece.`,
+        error: t('validator.invalidEdge', {
+          edge: EDGE_NAMES[i],
+          colorA: colorName(s0),
+          colorB: colorName(s1),
+        }),
       };
     }
 
@@ -284,7 +315,10 @@ export function validateCubeInput(input) {
       return {
         valid: false,
         code: 'DUPLICATE_EDGE',
-        error: `Duplicate edge piece: ${EDGE_COLORS[matchedId].map(colorName).join('-')} appears more than once.`,
+        error: t('validator.duplicateEdge', {
+          colorA: colorName(EDGE_COLORS[matchedId][0]),
+          colorB: colorName(EDGE_COLORS[matchedId][1]),
+        }),
       };
     }
     seenEdges.add(matchedId);
@@ -304,7 +338,7 @@ export function validateCubeInput(input) {
     return {
       valid: false,
       code: 'CORNER_TWIST',
-      error: 'Impossible cube: corner twist parity is invalid (one corner is twisted in place).',
+      error: t('validator.cornerTwist'),
     };
   }
 
@@ -314,7 +348,7 @@ export function validateCubeInput(input) {
     return {
       valid: false,
       code: 'EDGE_FLIP',
-      error: 'Impossible cube: edge flip parity is invalid (one edge is flipped in place).',
+      error: t('validator.edgeFlip'),
     };
   }
 
@@ -323,7 +357,7 @@ export function validateCubeInput(input) {
     return {
       valid: false,
       code: 'PERMUTATION_PARITY',
-      error: 'Impossible cube: permutation parity mismatch (two corners or two edges are swapped).',
+      error: t('validator.permutationParity'),
     };
   }
 

@@ -1,3 +1,5 @@
+import { t } from '../i18n/index.js';
+
 export const FACES = ['U', 'R', 'F', 'D', 'L', 'B'];
 
 export const FACE_ORDER_DISPLAY = ['U', 'L', 'F', 'R', 'B', 'D'];
@@ -81,30 +83,10 @@ export function invertAlgorithm(moves) {
   return [...list].reverse().map(invertMove);
 }
 
-const MOVE_EXPLANATIONS = {
-  U: 'Turn the Top face 90° clockwise (to the left)',
-  "U'": 'Turn the Top face 90° counter-clockwise (to the right)',
-  U2: 'Turn the Top face 180° (half turn)',
-  D: 'Turn the Bottom face 90° clockwise (to the right)',
-  "D'": 'Turn the Bottom face 90° counter-clockwise (to the left)',
-  D2: 'Turn the Bottom face 180° (half turn)',
-  R: 'Turn the Right face 90° clockwise (up / away from you)',
-  "R'": 'Turn the Right face 90° counter-clockwise (down / toward you)',
-  R2: 'Turn the Right face 180° (half turn)',
-  L: 'Turn the Left face 90° clockwise (down / toward you)',
-  "L'": 'Turn the Left face 90° counter-clockwise (up / away from you)',
-  L2: 'Turn the Left face 180° (half turn)',
-  F: 'Turn the Front face 90° clockwise',
-  "F'": 'Turn the Front face 90° counter-clockwise',
-  F2: 'Turn the Front face 180° (half turn)',
-  B: 'Turn the Back face 90° clockwise (as viewed from behind)',
-  "B'": 'Turn the Back face 90° counter-clockwise (as viewed from behind)',
-  B2: 'Turn the Back face 180° (half turn)',
-};
-
 export function explainMove(moveStr) {
   const { raw } = parseMove(moveStr);
-  return MOVE_EXPLANATIONS[raw] || raw;
+  const localized = t(`moveExplain.${raw}`);
+  return localized === `moveExplain.${raw}` ? raw : localized;
 }
 
 /**

@@ -94,6 +94,18 @@ export class RubiksCube3D {
     this._resizeObserver = new ResizeObserver(() => this.resize());
     this._resizeObserver.observe(this.container);
 
+    this._onWindowResize = () => {
+      requestAnimationFrame(() => this.resize());
+    };
+    this._orientationTimer = null;
+    this._onOrientationChange = () => {
+      requestAnimationFrame(() => this.resize());
+      if (this._orientationTimer) clearTimeout(this._orientationTimer);
+      this._orientationTimer = setTimeout(() => this.resize(), 150);
+    };
+    window.addEventListener('resize', this._onWindowResize);
+    window.addEventListener('orientationchange', this._onOrientationChange);
+
     this._disposed = false;
     this._rafId = null;
     this._lastFrameTime = performance.now();
@@ -196,7 +208,7 @@ export class RubiksCube3D {
     const aspect = width / height;
     this.camera.aspect = aspect;
     // Widen vertical FOV on narrow portrait viewports so cube never clips horizontally or vertically
-    this.camera.fov = aspect < 1 ? Math.min(58, BASE_FOV / Math.max(aspect, 0.66)) : BASE_FOV;
+    this.camera.fov = aspect < 1 ? Math.min(62, BASE_FOV / Math.max(aspect, 0.58)) : BASE_FOV;
     this.camera.updateProjectionMatrix();
   }
 
@@ -204,6 +216,7 @@ export class RubiksCube3D {
     if (this._disposed) return;
     const width = Math.max(this.container.clientWidth || 1, 1);
     const height = Math.max(this.container.clientHeight || 1, 1);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this._updateCameraProjection(width, height);
     this.renderer.setSize(width, height, false);
   }
@@ -243,12 +256,16 @@ export class RubiksCube3D {
 
   enqueueMove(moveStr, { durationMs, immediate = false, onStart, onComplete } = {}) {
     const parsed = parseMove(moveStr);
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const baseMs = durationMs ?? (parsed.turns === 2 ? 290 : 210);
     const item = {
       type: 'move',
       parsed,
       durationMs: Math.max(40, baseMs / this.speedMultiplier),
-      immediate,
+      immediate: immediate || prefersReduced,
       onStart,
       onComplete,
     };
@@ -416,6 +433,11 @@ export class RubiksCube3D {
     if (this._rafId !== null) {
       cancelAnimationFrame(this._rafId);
     }
+    if (this._orientationTimer) {
+      clearTimeout(this._orientationTimer);
+    }
+    window.removeEventListener('resize', this._onWindowResize);
+    window.removeEventListener('orientationchange', this._onOrientationChange);
     this._resizeObserver.disconnect();
     this.controls.dispose();
     this.cubieGeometry.dispose();

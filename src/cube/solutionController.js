@@ -1,5 +1,6 @@
 import Cube from 'cubejs';
 import { explainMove, invertMove } from './constants.js';
+import { t } from '../i18n/index.js';
 
 export class SolutionPlaybackController {
   constructor() {
@@ -42,10 +43,11 @@ export class SolutionPlaybackController {
   get currentExplanation() {
     if (!this.hasSolution) return '';
     if (this.alreadySolved || this.moves.length === 0) {
-      return 'Cube is already solved — no moves needed';
+      return t('solution.alreadySolvedDesc');
     }
     if (this.isAtEnd) {
-      return `Solved in ${this.moves.length} move${this.moves.length === 1 ? '' : 's'}`;
+      const key = this.moves.length === 1 ? 'solution.solvedInSingular' : 'solution.solvedInPlural';
+      return t(key, { count: this.moves.length });
     }
     return explainMove(this.moves[this.cursor]);
   }

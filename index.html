@@ -2,8 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>CubePilot — 3x3 Rubik's Cube Solver</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title data-i18n="pageTitle">CubePilot — 3x3 Rubik's Cube Solver</title>
     <link rel="icon" type="image/png" href="/logo.png" />
   </head>
   <body>
@@ -11,52 +11,67 @@
       <header class="topbar">
         <div class="brand">
           <img class="brand-icon" src="/logo.png" alt="CubePilot logo" width="24" height="24" />
-          <span class="brand-name">CubePilot</span>
-          <span id="cube-status-pill" class="status-pill status-solved">Solved</span>
-          <span id="solver-status-pill" class="solver-status">Loading solver</span>
+          <span class="brand-name" data-i18n="brandName">CubePilot</span>
+          <span id="cube-status-pill" class="status-pill status-solved" data-i18n="header.solved">Solved</span>
+          <span id="solver-status-pill" class="solver-status" data-i18n="header.loadingSolver">Loading solver</span>
         </div>
 
-        <div class="topbar-metrics">
-          <div class="metric-item">
-            <span class="metric-label">Moves</span>
-            <span id="move-counter" class="metric-value">0</span>
+        <div class="topbar-right">
+          <div class="topbar-metrics">
+            <div class="metric-item">
+              <span class="metric-label" data-i18n="header.moves">Moves</span>
+              <span id="move-counter" class="metric-value">0</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label" data-i18n="header.time">Time</span>
+              <span id="timer-display" class="metric-value">00:00.0</span>
+            </div>
           </div>
-          <div class="metric-item">
-            <span class="metric-label">Time</span>
-            <span id="timer-display" class="metric-value">00:00.0</span>
+
+          <div class="lang-control">
+            <svg class="lang-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M2 12h20" />
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+            </svg>
+            <select id="lang-select" class="lang-select" aria-label="Language" data-i18n-aria="langLabel">
+              <option value="en">English</option>
+              <option value="hi">हिन्दी</option>
+              <option value="mr">मराठी</option>
+            </select>
           </div>
         </div>
       </header>
 
       <main class="workspace">
-        <section class="stage-panel" aria-label="3D Rubik's Cube">
+        <section class="stage-panel" aria-label="3D Rubik's Cube" data-i18n-aria="stage.ariaLabel">
           <div id="cube-viewport" class="cube-viewport"></div>
 
           <div class="stage-overlay-top">
             <span id="orientation-hint" class="orientation-hint">White Top · Green Front</span>
-            <button id="btn-reset-view" class="icon-btn" type="button" title="Reset camera view">
+            <button id="btn-reset-view" class="icon-btn" type="button" title="Reset camera view" data-i18n-title="stage.resetViewTitle">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
                 <path d="M3 3v5h5" />
               </svg>
-              <span>Reset view</span>
+              <span data-i18n="stage.resetView">Reset view</span>
             </button>
           </div>
 
           <div class="stage-overlay-bottom">
             <span id="scramble-readout" class="scramble-readout hidden"></span>
-            <span id="touch-hint" class="touch-hint">Drag to orbit · Pinch or scroll to zoom</span>
+            <span id="touch-hint" class="touch-hint" data-i18n="stage.touchHint">Drag to orbit · Pinch or scroll to zoom</span>
             <span id="keyboard-modifier-indicator" class="kbd-mod-indicator hidden"></span>
           </div>
         </section>
 
-        <aside class="control-panel" aria-label="Cube Controls and Solver">
+        <aside class="control-panel" aria-label="Cube Controls and Solver" data-i18n-aria="actions.controlsAriaLabel">
           <!-- Mode Switcher -->
-          <div class="mode-tabs" role="tablist" aria-label="Workbench mode">
-            <button id="tab-controls" class="mode-tab active" role="tab" aria-selected="true" aria-controls="panel-controls" type="button">
+          <div class="mode-tabs" role="tablist" aria-label="Workbench mode" data-i18n-aria="tabs.ariaLabel">
+            <button id="tab-controls" class="mode-tab active" role="tab" aria-selected="true" aria-controls="panel-controls" type="button" data-i18n="tabs.controls">
               Controls &amp; Solve
             </button>
-            <button id="tab-paint" class="mode-tab" role="tab" aria-selected="false" aria-controls="panel-paint" type="button">
+            <button id="tab-paint" class="mode-tab" role="tab" aria-selected="false" aria-controls="panel-paint" type="button" data-i18n="tabs.paint">
               Manual Input
             </button>
           </div>
@@ -72,7 +87,7 @@
                   <line x1="15" y1="15" x2="21" y2="21" />
                   <line x1="4" y1="4" x2="9" y2="9" />
                 </svg>
-                <span>Scramble</span>
+                <span data-i18n="actions.scramble">Scramble</span>
               </button>
 
               <button id="btn-undo" class="btn btn-secondary" type="button" disabled>
@@ -80,7 +95,7 @@
                   <path d="M9 14 4 9l5-5" />
                   <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11" />
                 </svg>
-                <span>Undo</span>
+                <span data-i18n="actions.undo">Undo</span>
               </button>
 
               <button id="btn-reset" class="btn btn-secondary" type="button">
@@ -88,25 +103,25 @@
                   <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
                   <path d="M3 3v5h5" />
                 </svg>
-                <span>Reset</span>
+                <span data-i18n="actions.reset">Reset</span>
               </button>
 
               <button id="btn-solve" class="btn btn-primary" type="button">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <polygon points="6 4 20 12 6 20 6 4" />
                 </svg>
-                <span id="btn-solve-label">Solve</span>
+                <span id="btn-solve-label" data-i18n="actions.solve">Solve</span>
               </button>
             </div>
 
             <!-- Solution Player -->
-            <section id="solution-card" class="panel-card hidden" aria-label="Solution Player">
+            <section id="solution-card" class="panel-card hidden" aria-label="Solution Player" data-i18n-aria="solution.ariaLabel">
               <div class="panel-header">
                 <div class="solution-heading">
-                  <h2 class="panel-title">Solution</h2>
+                  <h2 class="panel-title" data-i18n="solution.title">Solution</h2>
                   <span id="solution-meta" class="solution-meta"></span>
                 </div>
-                <div class="speed-group" role="group" aria-label="Playback speed">
+                <div class="speed-group" role="group" aria-label="Playback speed" data-i18n-aria="solution.speedAriaLabel">
                   <button class="speed-btn" data-speed="0.5" type="button">0.5×</button>
                   <button class="speed-btn active" data-speed="1" type="button">1×</button>
                   <button class="speed-btn" data-speed="2" type="button">2×</button>
@@ -117,27 +132,27 @@
               <div id="current-move-banner" class="current-move-banner">
                 <span id="current-move-badge" class="current-move-badge"></span>
                 <div class="current-move-copy">
-                  <div id="current-move-step" class="current-move-step">Ready</div>
+                  <div id="current-move-step" class="current-move-step" data-i18n="solution.ready">Ready</div>
                   <div id="current-move-explain" class="current-move-explain"></div>
                 </div>
               </div>
 
               <div id="playback-controls" class="playback-controls">
-                <button id="btn-prev-step" class="btn btn-secondary" type="button" title="Previous move (Left arrow)">
+                <button id="btn-prev-step" class="btn btn-secondary" type="button" title="Previous move (Left arrow)" data-i18n-title="solution.prevTitle">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polygon points="19 20 9 12 19 4 19 20" />
                     <line x1="5" y1="19" x2="5" y2="5" />
                   </svg>
-                  <span>Prev</span>
+                  <span data-i18n="solution.prev">Prev</span>
                 </button>
 
-                <button id="btn-play-pause" class="btn btn-primary playback-play-btn" type="button" title="Play / Pause (Space)">
+                <button id="btn-play-pause" class="btn btn-primary playback-play-btn" type="button" title="Play / Pause (Space)" data-i18n-title="solution.playPauseTitle">
                   <span id="play-pause-icon" class="btn-icon"></span>
-                  <span id="play-pause-label">Play</span>
+                  <span id="play-pause-label" data-i18n="solution.play">Play</span>
                 </button>
 
-                <button id="btn-next-step" class="btn btn-secondary" type="button" title="Next move (Right arrow)">
-                  <span>Next</span>
+                <button id="btn-next-step" class="btn btn-secondary" type="button" title="Next move (Right arrow)" data-i18n-title="solution.nextTitle">
+                  <span data-i18n="solution.next">Next</span>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polygon points="5 4 15 12 5 20 5 4" />
                     <line x1="19" y1="5" x2="19" y2="19" />
@@ -145,19 +160,27 @@
                 </button>
               </div>
 
-              <div id="solution-steps-list" class="solution-steps-list" role="list" aria-label="Solution moves"></div>
+              <div id="solution-steps-list" class="solution-steps-list" role="list" aria-label="Solution moves" data-i18n-aria="solution.stepsAriaLabel"></div>
             </section>
 
             <!-- Face Turns -->
-            <section class="panel-card" aria-label="Face Turns">
+            <section class="panel-card" aria-label="Face Turns" data-i18n-aria="movePad.ariaLabel">
               <div class="panel-header">
-                <h2 class="panel-title">Face Turns</h2>
+                <h2 class="panel-title" data-i18n="movePad.title">Face Turns</h2>
               </div>
               <div id="move-pad" class="move-pad"></div>
-              <div class="kbd-legend" aria-label="Keyboard shortcuts">
-                <span class="kbd-item"><kbd class="kbd">U D L R F B</kbd> Turn</span>
-                <span class="kbd-item"><kbd class="kbd">Shift</kbd> Inverse</span>
-                <span class="kbd-item"><kbd class="kbd">2</kbd> Double</span>
+              <div id="mobile-move-pad" class="mobile-move-pad" aria-label="Touch face turns" data-i18n-aria="movePad.touchAriaLabel">
+                <div class="mobile-mod-group" role="group" aria-label="Turn modifier" data-i18n-aria="movePad.modGroupAriaLabel">
+                  <button class="mobile-mod-btn active" data-mod="" type="button" data-i18n="movePad.modNormal">90° Turn</button>
+                  <button class="mobile-mod-btn" data-mod="'" type="button" data-i18n="movePad.modInverse">′ Inverse</button>
+                  <button class="mobile-mod-btn" data-mod="2" type="button" data-i18n="movePad.modDouble">2 Double</button>
+                </div>
+                <div id="mobile-face-grid" class="mobile-face-grid"></div>
+              </div>
+              <div class="kbd-legend" aria-label="Keyboard shortcuts" data-i18n-aria="movePad.kbdAriaLabel">
+                <span class="kbd-item"><kbd class="kbd">U D L R F B</kbd> <span data-i18n="movePad.kbdTurn">Turn</span></span>
+                <span class="kbd-item"><kbd class="kbd">Shift</kbd> <span data-i18n="movePad.kbdInverse">Inverse</span></span>
+                <span class="kbd-item"><kbd class="kbd">2</kbd> <span data-i18n="movePad.kbdDouble">Double</span></span>
               </div>
             </section>
 
@@ -166,19 +189,19 @@
                 <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
                 <circle cx="12" cy="13" r="3" />
               </svg>
-              <span>Scan with camera</span>
+              <span data-i18n="actions.scanWithCamera">Scan with camera</span>
             </button>
           </div>
 
           <!-- Manual Paint Net Panel -->
           <div id="panel-paint" class="tab-pane hidden" role="tabpanel" aria-labelledby="tab-paint">
-            <section class="panel-card" aria-label="Manual Color Input">
+            <section class="panel-card" aria-label="Manual Color Input" data-i18n-aria="netEditor.ariaLabel">
               <div class="panel-header">
-                <h2 class="panel-title">Paint Your Cube</h2>
+                <h2 class="panel-title" data-i18n="netEditor.title">Paint Your Cube</h2>
                 <div class="net-tools">
-                  <button id="btn-net-from-3d" class="mini-btn" type="button" title="Copy colors from 3D cube">From 3D</button>
-                  <button id="btn-net-clear-outer" class="mini-btn" type="button" title="Clear outer stickers while keeping centers">Clear outer</button>
-                  <button id="btn-net-solved" class="mini-btn" type="button" title="Reset net to solved state">Solved</button>
+                  <button id="btn-net-from-3d" class="mini-btn" type="button" title="Copy colors from 3D cube" data-i18n="netEditor.from3D" data-i18n-title="netEditor.from3DTitle">From 3D</button>
+                  <button id="btn-net-clear-outer" class="mini-btn" type="button" title="Clear outer stickers while keeping centers" data-i18n="netEditor.clearOuter" data-i18n-title="netEditor.clearOuterTitle">Clear outer</button>
+                  <button id="btn-net-solved" class="mini-btn" type="button" title="Reset net to solved state" data-i18n="netEditor.solvedBtn" data-i18n-title="netEditor.solvedBtnTitle">Solved</button>
                 </div>
               </div>
 
@@ -187,23 +210,33 @@
                   <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
                   <circle cx="12" cy="13" r="3" />
                 </svg>
-                <span>Scan with camera</span>
+                <span data-i18n="actions.scanWithCamera">Scan with camera</span>
               </button>
 
-              <p class="net-instructions">
+              <p class="net-instructions" data-i18n="netEditor.instructions">
                 Pick a color, then tap or drag stickers to match your physical cube (U = Top, F = Front)
               </p>
 
-              <div id="color-palette" class="color-palette" role="group" aria-label="Cube color palette"></div>
+              <div id="color-palette" class="color-palette" role="group" aria-label="Cube color palette" data-i18n-aria="netEditor.paletteAriaLabel"></div>
+
+              <div id="net-face-zoom-bar" class="net-face-zoom-bar" role="group" aria-label="Net view zoom" data-i18n-aria="netEditor.zoomAriaLabel">
+                <button class="net-zoom-btn" data-zoom="all" type="button" data-i18n="netEditor.zoomAll">All</button>
+                <button class="net-zoom-btn" data-zoom="U" type="button">U</button>
+                <button class="net-zoom-btn" data-zoom="L" type="button">L</button>
+                <button class="net-zoom-btn" data-zoom="F" type="button">F</button>
+                <button class="net-zoom-btn" data-zoom="R" type="button">R</button>
+                <button class="net-zoom-btn" data-zoom="B" type="button">B</button>
+                <button class="net-zoom-btn" data-zoom="D" type="button">D</button>
+              </div>
 
               <div class="cube-net-wrap">
-                <div id="cube-net" class="cube-net" aria-label="Flat cube net"></div>
+                <div id="cube-net" class="cube-net" aria-label="Flat cube net" data-i18n-aria="netEditor.netAriaLabel"></div>
               </div>
 
               <div id="scan-review-bar" class="scan-review-bar hidden">
                 <div id="scan-review-note" class="scan-review-note"></div>
                 <div class="scan-retake-row">
-                  <span class="scan-retake-label">Retake face</span>
+                  <span class="scan-retake-label" data-i18n="netEditor.retakeFace">Retake face</span>
                   <div id="scan-retake-buttons" class="scan-retake-buttons"></div>
                 </div>
               </div>
@@ -211,8 +244,8 @@
               <div id="net-validation-status" class="validation-banner status-valid" role="status" aria-live="polite"></div>
 
               <div class="net-actions">
-                <button id="btn-net-apply" class="btn btn-secondary" type="button">Apply to 3D</button>
-                <button id="btn-net-apply-solve" class="btn btn-primary" type="button">Apply &amp; Solve</button>
+                <button id="btn-net-apply" class="btn btn-secondary" type="button" data-i18n="netEditor.applyTo3D">Apply to 3D</button>
+                <button id="btn-net-apply-solve" class="btn btn-primary" type="button" data-i18n="netEditor.applyAndSolve">Apply &amp; Solve</button>
               </div>
             </section>
           </div>
@@ -228,12 +261,12 @@
             <span id="scanner-step-badge" class="scanner-step-badge">Step 1 of 6</span>
             <h2 id="scanner-step-title" class="scanner-step-title">White center, Blue on top</h2>
           </div>
-          <button id="btn-scanner-close" class="icon-btn scanner-close-btn" type="button" aria-label="Close camera scanner">
+          <button id="btn-scanner-close" class="icon-btn scanner-close-btn" type="button" aria-label="Close camera scanner" data-i18n-aria="scanner.closeAriaLabel">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
-            <span>Close</span>
+            <span data-i18n="scanner.close">Close</span>
           </button>
         </div>
 
@@ -241,7 +274,7 @@
           <div id="scanner-step-diagram" class="scanner-step-diagram"></div>
           <div class="scanner-guide-copy">
             <p id="scanner-step-instruction" class="scanner-step-instruction">White center facing camera · Blue side at top</p>
-            <div id="scanner-step-dots" class="scanner-step-dots" aria-label="Scan progress"></div>
+            <div id="scanner-step-dots" class="scanner-step-dots" aria-label="Scan progress" data-i18n-aria="scanner.progressAriaLabel"></div>
           </div>
         </div>
 
@@ -253,7 +286,7 @@
 
           <div id="scanner-error-box" class="scanner-error-box hidden" role="alert">
             <p id="scanner-error-text" class="scanner-error-text"></p>
-            <button id="btn-scanner-manual-fallback" class="btn btn-primary" type="button">Paint manually instead</button>
+            <button id="btn-scanner-manual-fallback" class="btn btn-primary" type="button" data-i18n="scanner.paintManually">Paint manually instead</button>
           </div>
         </div>
 
@@ -262,7 +295,7 @@
             <button id="btn-scanner-prev" class="btn btn-secondary" type="button" disabled>Back</button>
             <label class="mirror-toggle">
               <input id="scanner-mirror-toggle" type="checkbox" />
-              <span>Mirror preview</span>
+              <span data-i18n="scanner.mirrorPreview">Mirror preview</span>
             </label>
           </div>
           <button id="btn-scanner-capture" class="btn btn-primary scanner-capture-btn" type="button" disabled>Capture Face</button>
